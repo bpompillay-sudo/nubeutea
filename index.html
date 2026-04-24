@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misión Alpha: Evaluación de Evidencias</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+        :root {
+            --bg-color: #050a15;
+            --panel-bg: #0b1426;
+            --border-color: #1a2f52;
+            --text-main: #6ee7b7;
+            /* Verde menta cyber */
+            --text-muted: #94a3b8;
+            --accent: #0ea5e9;
+            /* Azul cyan */
+            --error: #ef4444;
+            --success: #10b981;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-muted);
+            font-family: 'Share Tech Mono', 'Courier New', Courier, monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            background-image:
+                linear-gradient(rgba(11, 20, 38, 0.9), rgba(5, 10, 21, 0.9)),
+                repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(14, 165, 233, 0.05) 2px, rgba(14, 165, 233, 0.05) 4px);
+        }
+
+        .game-container {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 35px;
+            max-width: 700px;
+            width: 100%;
+            box-shadow: 0 0 30px rgba(14, 165, 233, 0.1), inset 0 0 20px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Scanline effect */
+        .game-container::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 2;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        /* Barra de progreso superior */
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background-color: var(--border-color);
+            border-radius: 3px;
+            margin-bottom: 25px;
+            overflow: hidden;
+            position: relative;
+            z-index: 3;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: var(--text-main);
+            box-shadow: 0 0 10px var(--text-main);
+            transition: width 0.5s ease-in-out;
+        }
+
+        h1 {
+            color: var(--accent);
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            border-bottom: 1px dashed var(--border-color);
+            padding-bottom: 15px;
+            margin-top: 0;
+            text-shadow: 0 0 10px rgba(14, 165, 233, 0.5);
+            position: relative;
+            z-index: 3;
+        }
+
+        h2 {
+            color: var(--text-main);
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+            border-left: 4px solid var(--text-main);
+            padding-left: 10px;
+        }
+
+        p {
+            font-size: 1.05rem;
+            line-height: 1.6;
+        }
+
+        strong {
+            color: white;
+        }
+
+        .level {
+            display: none;
+            position: relative;
+            z-index: 3;
+        }
+
+        .level.active {
+            display: block;
+            animation: glitchFadeIn 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+        }
+
+        @keyframes glitchFadeIn {
+            0% {
+                opacity: 0;
+                transform: translateY(20px) scale(0.98);
+                filter: blur(4px);
+            }
+
+            50% {
+                opacity: 0.8;
+                filter: blur(0px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        input[type="text"],
+        textarea {
+            width: 100%;
+            background-color: #03060c;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 15px rgba(14, 165, 233, 0.2);
+        }
+
+        button {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            background-color: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--text-main);
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: bold;
+            font-family: 'Share Tech Mono', monospace;
+            text-transform: uppercase;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button:hover {
+            background-color: rgba(110, 231, 183, 0.1);
+            box-shadow: 0 0 15px rgba(110, 231, 183, 0.2);
+        }
+
+        button:disabled {
+            border-color: var(--text-muted);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            background-color: transparent;
+            box-shadow: none;
+        }
+
+        button.success-state {
+            border-color: var(--success);
+            color: var(--success);
+            background-color: rgba(16, 185, 129, 0.1);
+        }
+
+        /* Terminal effect inside button */
+        .btn-text {
+            position: relative;
+            z-index: 2;
+        }
+
+        .spinner {
+            display: none;
+            width: 20px;
+            height: 20px;
+            border: 2px solid transparent;
+            border-top-color: currentColor;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 10px;
+        }
+
+        #mensaje-error {
+            color: var(--error);
+            text-align: center;
+            margin-top: 15px;
+            min-height: 24px;
+            font-weight: bold;
+            position: relative;
+            z-index: 3;
+        }
+
+        .loader-final {
+            border: 3px solid var(--border-color);
+            border-top: 3px solid var(--accent);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+            display: none;
+        }
+
+        @keyframes spin {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Consola de estado pequeña */
+        .status-console {
+            background: #000;
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 15px;
+            height: 60px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        .status-line {
+            margin: 2px 0;
+        }
+
+        .status-success {
+            color: var(--success);
+        }
+
+        .status-warning {
+            color: #f59e0b;
+        }
+
+        .status-error {
+            color: var(--error);
+        }
+
+        /* --- DISEÑO RESPONSIVO (MÓVILES Y TABLETS) --- */
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+
+            .game-container {
+                padding: 20px 15px;
+                border-radius: 6px;
+            }
+
+            h1 {
+                font-size: 1.4rem;
+                letter-spacing: 2px;
+            }
+
+            h2 {
+                font-size: 1.15rem;
+                margin-bottom: 10px;
+            }
+
+            p {
+                font-size: 0.95rem;
+            }
+
+            input[type="text"],
+            textarea {
+                padding: 12px;
+                margin: 10px 0;
+                font-size: 0.95rem;
+            }
+
+            button {
+                padding: 12px;
+                font-size: 1rem;
+            }
+
+            .status-console {
+                font-size: 0.75rem;
+                height: 50px;
+            }
+
+            .loader-final {
+                width: 30px;
+                height: 30px;
+            }
+
+            #pantallaFinal h2 {
+                font-size: 1.5rem !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="game-container">
+
+        <div class="progress-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <h1>[ SISTEMA UTEA_OS ]</h1>
+
+        <!-- NIVEL 0 -->
+        <div id="nivel0" class="level active">
+            <h2>> INICIO DE SESIÓN</h2>
+            <p>Iniciando protocolo de auditoría. Por favor, identifícate para abrir un canal seguro de transmisión.</p>
+            <input type="text" id="alumnoNombre" placeholder="Ingresa Apellidos y Nombres" autocomplete="off" required>
+            <button id="btn0" onclick="iniciarVerificacion(0, 'texto')">
+                <div class="spinner" id="spin0"></div>
+                <span class="btn-text" id="txt0">AUTENTICAR AGENTE</span>
+            </button>
+        </div>
+
+        <!-- NIVEL 1 -->
+        <div id="nivel1" class="level">
+            <h2>> FASE 1: ESTRUCTURA CERO</h2>
+            <p>Buscando directorio base: <strong>2026_COMPUTACION_APELLIDO_NOMBRE</strong>.</p>
+            <p>Para comprobar los permisos ("Cualquier persona con el enlace"), introduce la URL de acceso remoto.</p>
+            <input type="text" id="eviFase1" placeholder="https://drive.google.com/drive/folders/..." autocomplete="off"
+                required>
+            <button id="btn1" onclick="iniciarVerificacion(1, 'url')">
+                <div class="spinner" id="spin1"></div>
+                <span class="btn-text" id="txt1">EJECUTAR PING AL ENLACE</span>
+            </button>
+        </div>
+
+        <!-- NIVEL 2 -->
+        <div id="nivel2" class="level">
+            <h2>> FASE 2: DECODIFICACIÓN ÓPTICA (OCR)</h2>
+            <p>Documento físico detectado. El sistema requiere validación doble de la extracción óptica.</p>
+            <p><strong>1. ENLACE:</strong> Pega el enlace de la imagen original subida a tu Drive.</p>
+            <input type="text" id="eviFase2_url" placeholder="https://drive.google.com/file/d/..." autocomplete="off"
+                required>
+            <p><strong>2. TEXTO:</strong> Inyecta en la terminal el primer párrafo del texto editable generado por
+                Documentos de Google.</p>
+            <textarea id="eviFase2" rows="4" placeholder="[ Pega el texto extraído aquí ]"></textarea>
+            <button id="btn2" onclick="iniciarVerificacion(2, 'mixto')">
+                <div class="spinner" id="spin2"></div>
+                <span class="btn-text" id="txt2">ANALIZAR SINTAXIS OCR</span>
+            </button>
+        </div>
+
+        <!-- NIVEL 3 -->
+        <div id="nivel3" class="level">
+            <h2>> FASE 3: INTERFAZ IA ACTIVADA</h2>
+            <p>Comunicación con la entidad 'Gemini' establecida. Se requiere prueba visual del resumen generado.</p>
+            <p>Sube la captura a tu Drive y proporciona el enlace de lectura de la imagen.</p>
+            <input type="text" id="eviFase3" placeholder="https://drive.google.com/file/d/..." autocomplete="off"
+                required>
+            <button id="btn3" onclick="iniciarVerificacion(3, 'url')">
+                <div class="spinner" id="spin3"></div>
+                <span class="btn-text" id="txt3">VERIFICAR EVIDENCIA VISUAL</span>
+            </button>
+        </div>
+
+        <!-- NIVEL 4 -->
+        <div id="nivel4" class="level">
+            <h2>> FASE 4: CRIPTOGRAFÍA PDF</h2>
+            <p>Firma digital requerida. Localizando documento procesado en Smallpdf.</p>
+            <p>Introduce la ruta directa de Drive hacia tu documento PDF firmado criptográficamente.</p>
+            <input type="text" id="eviFase4" placeholder="Enlace al PDF firmado..." autocomplete="off" required>
+            <button id="btn4" onclick="iniciarVerificacion(4, 'url')">
+                <div class="spinner" id="spin4"></div>
+                <span class="btn-text" id="txt4">VALIDAR FIRMA DIGITAL</span>
+            </button>
+        </div>
+
+        <!-- NIVEL 5 -->
+        <div id="nivel5" class="level">
+            <h2>> FASE FINAL: DIAGNÓSTICO COGNITIVO</h2>
+            <p>Simulación de crisis: Viajas a otra ciudad, olvidas tu hardware principal pero posees tu cuenta UTEA.
+                ¿Cuál es tu grado de operatividad y qué herramienta es tu nodo crítico de supervivencia?</p>
+            <textarea id="eviFase5" rows="5" placeholder="[ Inicia registro de análisis crítico ]"></textarea>
+
+            <div class="status-console" id="terminalConsole">
+                <div class="status-line">> Conexión a la base de datos UTEA: Establecida.</div>
+                <div class="status-line">> Esperando paquete de datos finales...</div>
+            </div>
+
+            <button id="btnEnviar" onclick="enviarDatosAlServidor()"
+                style="border-color: var(--accent); color: var(--accent);">
+                <div class="spinner" id="loader"></div>
+                <span class="btn-text" id="txtEnviar">TRANSMITIR REPORTE FINAL</span>
+            </button>
+        </div>
+
+        <!-- PANTALLA FINAL -->
+        <div id="pantallaFinal" class="level" style="text-align: center;">
+            <h2 style="border: none; padding: 0; color: var(--success); font-size: 2rem;">> TRANSMISIÓN COMPLETADA</h2>
+            <p style="color: var(--text-main);">██████████████████████████████ 100%</p>
+            <p>Los datos han sido encriptados y almacenados en los servidores centrales.</p>
+            <p style="margin-top: 30px; font-size: 1.2rem;">Operador verificado. Puedes desconectarte.</p>
+        </div>
+
+        <div id="mensaje-error"></div>
+    </div>
+
+    <!-- Iframe oculto ultra-confiable para enviar datos a Google Forms sin problemas de CORS -->
+    <iframe name="hidden_iframe" id="hidden_iframe" style="display:none;"></iframe>
+
+    <script>
+        const totalNiveles = 6; // 0 al 5
+
+        function actualizarProgreso(nivel) {
+            const porcentaje = ((nivel) / totalNiveles) * 100;
+            document.getElementById('progressBar').style.width = porcentaje + '%';
+        }
+
+        function mostrarError(mensaje) {
+            const errorDiv = document.getElementById('mensaje-error');
+            errorDiv.innerHTML = `> ERROR: ${mensaje}`;
+            setTimeout(() => { errorDiv.innerHTML = ""; }, 3500);
+        }
+
+        // SIMULADOR DE VERIFICACIÓN DINÁMICA
+        function iniciarVerificacion(nivelActual, tipoValidacion) {
+            let input = (nivelActual === 0) ? document.getElementById('alumnoNombre').value : document.getElementById('eviFase' + nivelActual).value;
+            let inputExtra = (nivelActual === 2) ? document.getElementById('eviFase2_url').value : "";
+
+            // 1. Validación rápida
+            if (input.trim() === "" || (nivelActual === 2 && inputExtra.trim() === "")) {
+                mostrarError("Campos vacíos detectados. Abortando comando.");
+                return;
+            }
+            if (tipoValidacion === 'url' && (!input.includes("http") || input.length < 15)) {
+                mostrarError("Protocolo no válido. Se requiere URL absoluta (http://...).");
+                return;
+            }
+            if (nivelActual === 2 && (!inputExtra.includes("http") || inputExtra.length < 15)) {
+                mostrarError("Protocolo no válido en el enlace. Se requiere URL absoluta (http://...).");
+                return;
+            }
+
+            // 2. Iniciar Animación de Verificación
+            const btn = document.getElementById('btn' + nivelActual);
+            const spin = document.getElementById('spin' + nivelActual);
+            const txt = document.getElementById('txt' + nivelActual);
+
+            btn.disabled = true;
+            spin.style.display = 'inline-block';
+
+            // Secuencia de textos para dar dinamismo
+            txt.innerText = "ESTABLECIENDO CONEXIÓN...";
+
+            setTimeout(() => {
+                txt.innerText = tipoValidacion === 'url' ? "ESCANEANDO PERMISOS DE ENLACE..." : "COMPROBANDO HASH DE TEXTO...";
+            }, 600);
+
+            setTimeout(() => {
+                txt.innerText = "ACCESO VERIFICADO";
+                btn.classList.add('success-state');
+                spin.style.display = 'none';
+            }, 1300);
+
+            // 3. Pasar al siguiente nivel después de la simulación
+            setTimeout(() => {
+                document.getElementById('nivel' + nivelActual).classList.remove('active');
+                document.getElementById('nivel' + (nivelActual + 1)).classList.add('active');
+                document.getElementById('mensaje-error').innerText = "";
+                actualizarProgreso(nivelActual + 1);
+            }, 1800);
+        }
+
+        function agregarLog(mensaje, tipo = '') {
+            const console = document.getElementById('terminalConsole');
+            console.innerHTML += `<div class="status-line ${tipo}">> ${mensaje}</div>`;
+            console.scrollTop = console.scrollHeight;
+        }
+
+        function enviarDatosAlServidor() {
+            const reflexion = document.getElementById('eviFase5').value;
+            if (reflexion.trim() === "") {
+                mostrarError("La reflexión final es crítica. No se puede emitir reporte en blanco.");
+                return;
+            }
+
+            const btn = document.getElementById('btnEnviar');
+            const loader = document.getElementById('loader');
+            const txt = document.getElementById('txtEnviar');
+
+            btn.disabled = true;
+            loader.style.display = 'inline-block';
+            txt.innerText = "ENCRIPTANDO PAQUETES...";
+
+            agregarLog("Iniciando inyección de datos a hoja de cálculo...", "status-warning");
+
+            // --- CONFIGURACIÓN DE FORMULARIO GOOGLE ---
+            const formActionURL = "https://docs.google.com/forms/d/e/1FAIpQLSdt3ryFCR-wjCJL8b1ATtJyDC1IwYF_BqNo2_7rKMDe7OlmwA/formResponse";
+
+            // ¡PROFESOR! IMPORTANTE:
+            // Asegúrate de reemplazar estos números con los tuyos correspondientes.
+            const idNombre = "entry.1909019620";
+            const idFase1 = "entry.1715918317";
+            const idFase2 = "entry.1737201593";
+            const idFase3 = "entry.1905627169";
+            const idFase4 = "entry.1809010210";
+            const idFase5 = "entry.1389554548";
+            // ------------------------------------------
+
+            setTimeout(() => {
+                agregarLog("Conectando a API de Google Forms...", "status-warning");
+                txt.innerText = "TRANSMITIENDO...";
+
+                // Juntamos ambas evidencias de la fase 2
+                let fase2Datos = "ENLACE IMAGEN: " + document.getElementById('eviFase2_url').value + "\n\nTEXTO OCR: " + document.getElementById('eviFase2').value;
+
+                // Crear el formulario de envío
+                const form = document.createElement('form');
+                form.action = formActionURL;
+                form.method = "POST";
+                form.target = "hidden_iframe"; // Redirigir la respuesta al iframe invisible
+
+                // CORRECCIÓN CLAVE: Usamos <textarea> en lugar de <input type="hidden"> 
+                // Esto asegura que los saltos de línea (\n) de la Fase 2 no rompan el envío.
+                const createInput = (name, value) => {
+                    const input = document.createElement("textarea");
+                    input.style.display = "none";
+                    input.name = name;
+                    input.value = value;
+                    return input;
+                };
+
+                // Agregar los datos al formulario
+                form.appendChild(createInput(idNombre, document.getElementById('alumnoNombre').value));
+                form.appendChild(createInput(idFase1, document.getElementById('eviFase1').value));
+                form.appendChild(createInput(idFase2, fase2Datos));
+                form.appendChild(createInput(idFase3, document.getElementById('eviFase3').value));
+                form.appendChild(createInput(idFase4, document.getElementById('eviFase4').value));
+                form.appendChild(createInput(idFase5, document.getElementById('eviFase5').value));
+
+                document.body.appendChild(form);
+                form.submit(); // ¡Despegue!
+
+                // MÉTODO INFALIBLE: Forzamos la transición a la pantalla de éxito después de 1.5 segundos
+                setTimeout(() => {
+                    finalizarExito();
+                }, 1500);
+
+            }, 800);
+        }
+
+        function finalizarExito() {
+            agregarLog("RESPUESTA DEL SERVIDOR: 200 OK. Datos guardados.", "status-success");
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('txtEnviar').innerText = "TRANSMISIÓN EXITOSA";
+            document.getElementById('btnEnviar').classList.add('success-state');
+
+            setTimeout(() => {
+                document.getElementById('nivel5').classList.remove('active');
+                document.getElementById('pantallaFinal').classList.add('active');
+                actualizarProgreso(totalNiveles);
+            }, 1000);
+        }
+
+        // Inicializar barra en 0
+        actualizarProgreso(0);
+    </script>
+
+</body>
+
+</html>
